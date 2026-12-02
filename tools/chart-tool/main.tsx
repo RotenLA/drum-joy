@@ -7,7 +7,7 @@ import { safeExportFileStem } from "@/shared/chartExport";
 import "./tool.css";
 
 interface Bridge {
-  pickFolder(): Promise<string | null>;
+  pickFolder(opts?: { title?: string; defaultPath?: string }): Promise<string | null>;
   listFiles(dir: string): Promise<{ name: string; path: string }[]>;
   readFile(path: string): Promise<Uint8Array>;
   writeFile(path: string, data: Uint8Array | string): Promise<void>;
@@ -37,6 +37,8 @@ function App() {
   const [ignored, setIgnored] = useState<string[]>([]);
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [exportedTo, setExportedTo] = useState("");
+  const [xmlMsg, setXmlMsg] = useState<string>("");
 
   useEffect(() => {
     void bridge?.getSettings().then((s) => {
@@ -68,15 +70,17 @@ function App() {
   }
 
   async function pickInput() {
-    const dir = await bridge?.pickFolder();
+    const dir = await bridge?.pickFolder({ title: "选择歌曲文件夹", defaultPath: input });
     if (!dir) return;
     await bridge!.setSettings({ input: dir, output });
     await scan(dir);
   }
   async function pickOutput() {
-    const dir = await bridge?.pickFolder();
+    const dir = await bridge?.pickFolder({ title: "选择导出文件夹", defaultPath: output });
     if (!dir) return;
     setOutput(dir);
+    setFinished(false);
+    setXmlMsg("");
     await bridge!.setSettings({ input, output: dir });
   }
 
@@ -109,10 +113,10 @@ function App() {
       }
     }
     setRunning(false);
+    setExportedTo(output);
     setFinished(true);
   }
 
-  const [xmlMsg, setXmlMsg] = useState<string>("");
   async function convertXml(list: FileList | null) {
     if (!bridge || !list?.length) return;
     if (!output) { setXmlMsg("请先选择导出文件夹"); return; }
@@ -127,7 +131,7 @@ function App() {
         msgs.push(`${f.name}：失败 ${(e as Error).message}`);
       }
     }
-    setXmlMsg(msgs.join("；"));
+    setXmlMsg(`已写入 ${output} · ${msgs.join("；")}`);
   }
 
   const done = rows.filter((r) => r.state === "done").length;
@@ -175,9 +179,10 @@ function App() {
       <div className="foot">
         <span>
           共 {rows.length} 首{running || finished ? `，完成 ${done}，失败 ${failed}` : ""}
+          {finished && exportedTo ? `，已写入 ${exportedTo}` : ""}
         </span>
         {finished && (
-          <button onClick={() => void bridge.openFolder(output)}>打开导出文件夹</button>
+          <button onClick={() => void bridge.openFolder(exportedTo || output)}>打开导出文件夹</button>
         )}
         <button className="primary" disabled={running || !rows.length || !output} onClick={() => void run()}>
           {running ? "导出中…" : "开始导出"}

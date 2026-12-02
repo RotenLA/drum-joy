@@ -33,9 +33,19 @@ function createWindow() {
   win.loadFile(path.join(__dirname, "dist", "index.html"));
 }
 
-ipcMain.handle("pick-folder", async () => {
-  const r = await dialog.showOpenDialog({ properties: ["openDirectory", "createDirectory"] });
-  return r.canceled ? null : r.filePaths[0] ?? null;
+// 每次都明确告诉系统对话框「从哪个文件夹打开」，并挂在主窗口上：
+// 不给起始位置时 Windows 会沿用上一次的位置和上一次的文件夹名，容易选回上一个文件夹。
+ipcMain.handle("pick-folder", async (e, opts) => {
+  const win = BrowserWindow.fromWebContents(e.sender);
+  const options = { properties: ["openDirectory", "createDirectory"] };
+  if (opts && typeof opts.title === "string") options.title = opts.title;
+  const start = opts && typeof opts.defaultPath === "string" ? opts.defaultPath : "";
+  try {
+    if (start && fs.statSync(start).isDirectory()) options.defaultPath = start;
+  } catch { /* 文件夹已不存在：让系统自己决定起始位置 */ }
+  const r = win ? await dialog.showOpenDialog(win, options) : await dialog.showOpenDialog(options);
+  const picked = r.canceled ? null : r.filePaths[0] ?? null;
+  return picked ? path.normalize(picked) : null;
 });
 ipcMain.handle("list-files", (_e, dir) => listFiles(dir));
 ipcMain.handle("read-file", (_e, p) => new Uint8Array(fs.readFileSync(p)));

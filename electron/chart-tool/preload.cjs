@@ -1,7 +1,7 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("chartTool", {
-  pickFolder: () => ipcRenderer.invoke("pick-folder"),
+  pickFolder: (opts) => ipcRenderer.invoke("pick-folder", opts),
   listFiles: (dir) => ipcRenderer.invoke("list-files", dir),
   readFile: (p) => ipcRenderer.invoke("read-file", p),
   writeFile: (p, data) => ipcRenderer.invoke("write-file", p, data),
