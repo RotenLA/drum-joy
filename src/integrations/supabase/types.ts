@@ -20,6 +20,7 @@ export type Database = {
           updated_at: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           id?: boolean
           updated_at?: string
@@ -47,6 +48,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           best_accuracy?: number
           best_combo?: number
@@ -94,6 +96,7 @@ export type Database = {
           title: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           accuracy?: number
           completed?: boolean
@@ -130,15 +133,16 @@ export type Database = {
       }
       song_charts: {
         Row: {
-          chart: Json
+          chart: NonNullable<Json>
           created_at: string
           difficulty: string
           id: string
           midi_fingerprint: string
           song_id: string
         }
+        ComputedFields: never
         Insert: {
-          chart: Json
+          chart: NonNullable<Json>
           created_at?: string
           difficulty: string
           id?: string
@@ -146,7 +150,7 @@ export type Database = {
           song_id: string
         }
         Update: {
-          chart?: Json
+          chart?: NonNullable<Json>
           created_at?: string
           difficulty?: string
           id?: string
@@ -169,6 +173,7 @@ export type Database = {
           song_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           song_id: string
@@ -186,6 +191,7 @@ export type Database = {
           song_id: string
           tag_id: string
         }
+        ComputedFields: never
         Insert: {
           song_id: string
           tag_id: string
@@ -220,6 +226,7 @@ export type Database = {
           name_en: string | null
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           background_path?: string | null
           created_at?: string
@@ -253,13 +260,14 @@ export type Database = {
           midi_path: string
           other_path: string | null
           published: boolean
-          sizes: Json
+          sizes: NonNullable<Json>
           sort_order: number
           title: string
           ts_den: number
           ts_num: number
           vocals_path: string | null
         }
+        ComputedFields: never
         Insert: {
           artist?: string | null
           bass_path?: string | null
@@ -274,7 +282,7 @@ export type Database = {
           midi_path: string
           other_path?: string | null
           published?: boolean
-          sizes?: Json
+          sizes?: NonNullable<Json>
           sort_order?: number
           title: string
           ts_den?: number
@@ -295,7 +303,7 @@ export type Database = {
           midi_path?: string
           other_path?: string | null
           published?: boolean
-          sizes?: Json
+          sizes?: NonNullable<Json>
           sort_order?: number
           title?: string
           ts_den?: number
