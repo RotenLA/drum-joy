@@ -2,21 +2,9 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { groupImportFiles, type FolderImportSong } from "@/taiko/adminFolderImport";
 import { processSong } from "./pipeline";
-import { buildMusicXmlExport, parseMusicXmlDrums } from "@/shared/musicXmlChart";
-import { safeExportFileStem } from "@/shared/chartExport";
+import { XmlTab } from "./XmlTab";
+import { bridge, type Bridge } from "./bridge";
 import "./tool.css";
-
-interface Bridge {
-  pickFolder(opts?: { title?: string; defaultPath?: string }): Promise<string | null>;
-  listFiles(dir: string): Promise<{ name: string; path: string }[]>;
-  readFile(path: string): Promise<Uint8Array>;
-  writeFile(path: string, data: Uint8Array | string): Promise<void>;
-  joinPath(dir: string, name: string): Promise<string>;
-  openFolder(dir: string): Promise<void>;
-  getSettings(): Promise<{ input?: string; output?: string }>;
-  setSettings(s: { input?: string; output?: string }): Promise<void>;
-}
-const bridge = (window as unknown as { chartTool?: Bridge }).chartTool;
 
 interface Row {
   song: FolderImportSong;
@@ -30,7 +18,7 @@ const KEY_LABEL: Record<string, string> = {
   original: "原曲", metro: "Metro", midi: "MIDI", drums: "鼓", bass: "贝斯", vocals: "人声", other: "其他",
 };
 
-function App() {
+function ExportTab({ bridge }: { bridge: Bridge }) {
   const [input, setInput] = useState<string>("");
   const [output, setOutput] = useState<string>("");
   const [rows, setRows] = useState<Row[]>([]);
@@ -38,17 +26,15 @@ function App() {
   const [running, setRunning] = useState(false);
   const [finished, setFinished] = useState(false);
   const [exportedTo, setExportedTo] = useState("");
-  const [xmlMsg, setXmlMsg] = useState<string>("");
 
   useEffect(() => {
-    void bridge?.getSettings().then((s) => {
+    void bridge.getSettings().then((s) => {
       if (s.output) setOutput(s.output);
       if (s.input) void scan(s.input);
     });
   }, []);
 
   async function scan(dir: string) {
-    if (!bridge) return;
     setInput(dir);
     setFinished(false);
     const list = await bridge.listFiles(dir);
@@ -70,25 +56,24 @@ function App() {
   }
 
   async function pickInput() {
-    const dir = await bridge?.pickFolder({ title: "选择歌曲文件夹", defaultPath: input });
+    const dir = await bridge.pickFolder({ title: "选择歌曲文件夹", defaultPath: input });
     if (!dir) return;
-    await bridge!.setSettings({ input: dir, output });
+    await bridge.setSettings({ input: dir });
     await scan(dir);
   }
   async function pickOutput() {
-    const dir = await bridge?.pickFolder({ title: "选择导出文件夹", defaultPath: output });
+    const dir = await bridge.pickFolder({ title: "选择导出文件夹", defaultPath: output });
     if (!dir) return;
     setOutput(dir);
     setFinished(false);
-    setXmlMsg("");
-    await bridge!.setSettings({ input, output: dir });
+    await bridge.setSettings({ output: dir });
   }
 
   const update = (i: number, patch: Partial<Row>) =>
     setRows((prev) => prev.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
   async function run() {
-    if (!bridge || !output) return;
+    if (!output) return;
     setRunning(true);
     setFinished(false);
     for (let i = 0; i < rows.length; i++) {
@@ -117,31 +102,11 @@ function App() {
     setFinished(true);
   }
 
-  async function convertXml(list: FileList | null) {
-    if (!bridge || !list?.length) return;
-    if (!output) { setXmlMsg("请先选择导出文件夹"); return; }
-    const msgs: string[] = [];
-    for (const f of Array.from(list)) {
-      try {
-        const base = f.name.replace(/\.(musicxml|xml)$/i, "");
-        const chart = parseMusicXmlDrums(await f.text(), base);
-        for (const j of buildMusicXmlExport(chart, safeExportFileStem(base))) await bridge.writeFile(await bridge.joinPath(output, j.name), j.text);
-        msgs.push(`${base}：${chart.notes.length} 个音符 · ${chart.measureCount} 小节 · ${chart.bpm} BPM`);
-      } catch (e) {
-        msgs.push(`${f.name}：失败 ${(e as Error).message}`);
-      }
-    }
-    setXmlMsg(`已写入 ${output} · ${msgs.join("；")}`);
-  }
-
   const done = rows.filter((r) => r.state === "done").length;
   const failed = rows.filter((r) => r.state === "fail").length;
 
-  if (!bridge) return <div className="wrap">请在桌面程序中打开此工具。</div>;
-
   return (
-    <div className="wrap">
-      <h1>AeroGame 谱面导出工具</h1>
+    <>
       <div className="pick">
         <button disabled={running} onClick={() => void pickInput()}>选择歌曲文件夹</button>
         <span className="path">{input || "未选择"}</span>
@@ -149,15 +114,6 @@ function App() {
       <div className="pick">
         <button disabled={running} onClick={() => void pickOutput()}>选择导出文件夹</button>
         <span className="path">{output || "未选择"}</span>
-      </div>
-
-      <div className="pick">
-        <label className="xmlbtn">
-          XML 鼓谱转 JSON（A 档）
-          <input type="file" accept=".xml,.musicxml" multiple hidden disabled={running}
-            onChange={(e) => { void convertXml(e.target.files); e.target.value = ""; }} />
-        </label>
-        <span className="path">{xmlMsg || "选择 Guitar Pro 导出的 MusicXML，输出到导出文件夹"}</span>
       </div>
 
       <div className="list">
@@ -188,6 +144,23 @@ function App() {
           {running ? "导出中…" : "开始导出"}
         </button>
       </div>
+    </>
+  );
+}
+
+function App() {
+  const [tab, setTab] = useState<"export" | "xml">("export");
+  if (!bridge) return <div className="wrap">请在桌面程序中打开此工具。</div>;
+  return (
+    <div className="wrap">
+      <h1>AeroGame 谱面导出工具</h1>
+      <div className="tabs">
+        <button className={tab === "export" ? "on" : ""} onClick={() => setTab("export")}>谱面导出</button>
+        <button className={tab === "xml" ? "on" : ""} onClick={() => setTab("xml")}>XML 转 JSON</button>
+      </div>
+      {/* 两个页面都保持挂载，切换标签不丢进度 */}
+      <div className="page" hidden={tab !== "export"}><ExportTab bridge={bridge} /></div>
+      <div className="page" hidden={tab !== "xml"}><XmlTab bridge={bridge} /></div>
     </div>
   );
 }

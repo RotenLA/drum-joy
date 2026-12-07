@@ -11,7 +11,7 @@ function listFiles(dir, out = []) {
     if (entry.isDirectory()) {
       if (!SKIP_DIRS.has(entry.name)) listFiles(full, out);
     } else if (entry.isFile()) {
-      out.push({ name: entry.name, path: full });
+      out.push({ name: entry.name, path: full, dir });
     }
   }
   return out;
@@ -53,14 +53,17 @@ ipcMain.handle("write-file", (_e, p, data) => {
   fs.mkdirSync(path.dirname(p), { recursive: true });
   fs.writeFileSync(p, typeof data === "string" ? data : Buffer.from(data));
 });
+ipcMain.handle("delete-file", (_e, p) => fs.rmSync(p));
 ipcMain.handle("join-path", (_e, dir, name) => path.join(dir, name));
 ipcMain.handle("open-folder", (_e, dir) => shell.openPath(dir));
-ipcMain.handle("get-settings", () => {
+const readSettings = () => {
   try { return JSON.parse(fs.readFileSync(settingsFile(), "utf8")); } catch { return {}; }
-});
+};
+ipcMain.handle("get-settings", readSettings);
+// 合并写入：两个标签页各存各的文件夹，互不覆盖
 ipcMain.handle("set-settings", (_e, s) => {
   fs.mkdirSync(path.dirname(settingsFile()), { recursive: true });
-  fs.writeFileSync(settingsFile(), JSON.stringify(s));
+  fs.writeFileSync(settingsFile(), JSON.stringify({ ...readSettings(), ...s }));
 });
 
 app.whenReady().then(createWindow);
