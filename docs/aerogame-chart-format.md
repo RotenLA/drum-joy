@@ -8,10 +8,10 @@ aLIEz - A - game.json    入门谱面
 aLIEz - B - game.json    标准谱面
 aLIEz - C - game.json    困难谱面
 aLIEz.png                封面（原曲没有封面时不导出）
-aLIEz_Vocals.mp3         人声分轨（仅本地工具导出）
-aLIEz_Others.mp3         其他乐器分轨（仅本地工具导出）
-aLIEz_Bass.mp3           贝斯分轨（仅本地工具导出）
+aLIEz_single.mp3         伴奏：Bass + Other + Vocals 合成一条，128kbps（仅本地工具导出）
 ```
+
+文件名只用歌名本身，不带歌手、专辑等信息（优先取原曲内嵌的歌名，否则去掉文件名里的「歌手 - 」前缀）。
 
 不包含鼓分轨（鼓声由玩家击打产生）、存储地址或后台凭据。
 
@@ -31,7 +31,8 @@ aLIEz_Bass.mp3           贝斯分轨（仅本地工具导出）
 | `coverFile` | 封面 PNG 文件名，无封面为 `null` |
 | `charts` | `{ "A": "...", "B": "...", "C": "..." }` 三份谱面文件名 |
 | `difficultyLabels` | `A=beginner` 入门、`B=standard` 标准、`C=hard` 困难 |
-| `audioTracks` | `vocals` / `others` / `bass` 分轨文件名，缺失为 `null` |
+| `audioFile` | 合成伴奏文件名（`歌名_single.mp3`），没有则为 `null` |
+| `audioTracks` | 旧版三条分轨文件名，现恒为 `null`，请改用 `audioFile` |
 
 ## 谱面 `歌名 - A|B|C - game.json`
 
@@ -64,7 +65,7 @@ aLIEz_Bass.mp3           贝斯分轨（仅本地工具导出）
 
 1. 歌单页只读 `*.info.json`：歌名、歌手、封面、时长、速度。
 2. 进入某难度时，按 `charts.A/B/C` 读对应谱面，校验 `format === "aerogame.chart-data"` 与 `schemaVersion === 1`。
-3. 同时播放 `audioTracks` 中的三条分轨（同时起播，不要裁切开头）。
+3. 播放 `audioFile` 指向的伴奏（从 0ms 起播，不要裁切开头）。
 4. 时间对齐：音符位置 = `timeMs − 音频当前播放位置`；设备延迟校准由游戏自己处理。
 5. 拍点：有 `beatMap` 用 `beatMap.beats`（保留动态速度），否则用 `grid`。
 6. 轨道映射：用 `midiNote` 映射到自己的鼓面。

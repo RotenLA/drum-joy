@@ -14,14 +14,15 @@ import {
   type ChartExportJson,
   type ChartExportSourceSong,
 } from "@/shared/chartExport";
+import { mixToMp3 } from "./mixdown";
 
 export interface SongOutput {
   title: string;
   bpm: number;
   /** 4 份 JSON：info + A/B/C */
   jsons: { name: string; text: string }[];
-  /** 原样拷贝的分轨音频 */
-  audio: { name: string; file: File }[];
+  /** 合成的伴奏：Bass + Other + Vocals → `歌名_single.mp3`（128kbps，不含鼓） */
+  audio: { name: string; data: Uint8Array }[];
   pngName: string | null;
   png: Uint8Array | null;
 }
@@ -65,6 +66,21 @@ async function stableId(title: string): Promise<string> {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
+/** 导出用的歌名只留歌名本身：去掉文件名里「歌手 - 」这类前缀 */
+export function pureSongTitle(title: string, artist: string | null): string {
+  const t = title.trim();
+  const a = artist?.trim();
+  if (a) {
+    const lower = t.toLocaleLowerCase();
+    const prefix = a.toLocaleLowerCase();
+    if (lower.startsWith(prefix)) {
+      const rest = t.slice(a.length).replace(/^\s*[-–—_]+\s*/, "");
+      if (rest && rest.length < t.length - a.length) return rest;
+    }
+  }
+  return t;
+}
+
 export async function processSong(
   song: FolderImportSong,
   onStep: (text: string) => void,
@@ -81,7 +97,9 @@ export async function processSong(
     const meta = await readAudioMeta(files.original);
     if (meta.artist && !artist) artist = meta.artist;
     if (meta.cover) coverBlob = meta.cover.blob;
+    if (meta.title) title = meta.title;
   }
+  title = pureSongTitle(title, artist);
   if (!title) throw new Error("缺少歌名");
 
   onStep("解析 MIDI");
@@ -153,20 +171,18 @@ export async function processSong(
     if (!png) source.coverImage = null;
   }
   const stem = safeExportFileStem(title);
-  const ext = (f: File) => f.name.split(".").pop()?.toLowerCase() || "mp3";
-  const audio: { name: string; file: File }[] = [];
-  const names: Record<string, string | null> = { vocals: null, others: null, bass: null };
-  for (const [key, label, outKey] of [["vocals", "Vocals", "vocals"], ["other", "Others", "others"], ["bass", "Bass", "bass"]] as const) {
-    const f = files[key];
-    if (!f) continue;
-    const name = `${stem}_${label}.${ext(f)}`;
-    audio.push({ name, file: f });
-    names[outKey] = name;
+  const audio: { name: string; data: Uint8Array }[] = [];
+  const stems = [files.bass, files.other, files.vocals].filter((f): f is File => !!f);
+  let single: string | null = null;
+  if (stems.length) {
+    onStep("合成伴奏 MP3");
+    single = `${stem}_single.mp3`;
+    audio.push({ name: single, data: await mixToMp3(stems) });
   }
   return {
     title,
     bpm,
-    jsons: buildSplitExport(source, stem, names),
+    jsons: buildSplitExport(source, stem, { single }),
     audio,
     pngName: png ? `${stem}.png` : null,
     png,

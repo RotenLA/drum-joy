@@ -208,6 +208,8 @@ export interface SplitAudioNames {
   vocals?: string | null;
   others?: string | null;
   bass?: string | null;
+  /** 合成后的单条伴奏（Bass + Other + Vocals，不含鼓） */
+  single?: string | null;
 }
 
 export function chartFileName(stem: string, code: string): string {
@@ -261,6 +263,7 @@ export function buildSplitExport(
     coverFile: song.coverImage ? `${stem}.png` : null,
     charts: Object.fromEntries(SPLIT_LEVELS.map(({ code }) => [code, chartFileName(stem, code)])),
     difficultyLabels: { A: "beginner", B: "standard", C: "hard" },
+    audioFile: audio.single ?? null,
     audioTracks: {
       vocals: audio.vocals ?? null,
       others: audio.others ?? null,
