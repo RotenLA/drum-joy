@@ -21,7 +21,7 @@ export interface SongOutput {
   bpm: number;
   /** 4 份 JSON：info + A/B/C */
   jsons: { name: string; text: string }[];
-  /** 合成的伴奏：Bass + Other + Vocals → `歌名_single.mp3`（128kbps，不含鼓） */
+  /** 合成的伴奏：Bass + Other + Vocals → `歌名_Single.mp3`（128kbps，不含鼓） */
   audio: { name: string; data: Uint8Array }[];
   pngName: string | null;
   png: Uint8Array | null;
@@ -79,6 +79,10 @@ export function pureSongTitle(title: string, artist: string | null): string {
     }
   }
   return t;
+}
+
+export function singleAudioFileName(title: string): string {
+  return `${safeExportFileStem(title)}_Single.mp3`;
 }
 
 export async function processSong(
@@ -176,7 +180,7 @@ export async function processSong(
   let single: string | null = null;
   if (stems.length) {
     onStep("合成伴奏 MP3");
-    single = `${stem}_single.mp3`;
+    single = singleAudioFileName(title);
     audio.push({ name: single, data: await mixToMp3(stems) });
   }
   return {
