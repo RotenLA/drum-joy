@@ -11,6 +11,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "tool:build": "vite build --config tools/chart-tool/vite.config.ts",
+    "tool:ui": "CHART_TOOL_UI_OUT=native/chart-tool/ui vite build --config tools/chart-tool/vite.config.ts",
+    "tool:package": "bash native/chart-tool/tools/package.sh",
     "tool:pack:win": "bun run tool:build && electron-packager electron/chart-tool AeroGameChartTool --platform=win32 --arch=x64 --electron-version=33.2.1 --out=electron-release --overwrite"
   },
   "dependencies": {

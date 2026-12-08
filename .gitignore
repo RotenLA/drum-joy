@@ -32,3 +32,8 @@ dist-ssr
 *.sw?
 electron-release
 electron/chart-tool/dist
+
+native/chart-tool/ui/
+native/chart-tool/build/
+native/chart-tool/dist/
+native/chart-tool/third_party/

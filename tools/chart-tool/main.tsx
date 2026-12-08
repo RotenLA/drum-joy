@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { groupImportFiles, type FolderImportSong } from "@/taiko/adminFolderImport";
 import { processSong } from "./pipeline";
+import { packSongOutput, RESULT_DIR } from "./pack";
 import { XmlTab } from "./XmlTab";
 import { bridge, type Bridge } from "./bridge";
 import "./tool.css";
@@ -76,6 +77,7 @@ function ExportTab({ bridge }: { bridge: Bridge }) {
     if (!output) return;
     setRunning(true);
     setFinished(false);
+    const resultDir = await bridge.joinPath(output, RESULT_DIR);
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i]!;
       if (!row.paths["midi"]) { update(i, { state: "fail", step: "缺少 MIDI" }); continue; }
@@ -88,16 +90,17 @@ function ExportTab({ bridge }: { bridge: Bridge }) {
           (files as Record<string, File>)[k] = new File([bytes as BlobPart], name);
         }
         const out = await processSong({ ...row.song, files }, (step) => update(i, { step }));
-        for (const j of out.jsons) await bridge.writeFile(await bridge.joinPath(output, j.name), j.text);
-        for (const a of out.audio) await bridge.writeFile(await bridge.joinPath(output, a.name), a.data);
-        if (out.png && out.pngName) await bridge.writeFile(await bridge.joinPath(output, out.pngName), out.png);
-        update(i, { state: "done", step: `已导出 ${out.jsons.length} 份 JSON · ${out.audio.length ? "伴奏 MP3" : "无伴奏"}${out.png ? " · 封面" : "（无封面）"}`, bpm: out.bpm });
+        update(i, { step: "打包写入" });
+        const packed = packSongOutput(out);
+        const songDir = await bridge.joinPath(resultDir, packed.folder);
+        for (const f of packed.files) await bridge.writeFile(await bridge.joinPath(songDir, f.name), f.data);
+        update(i, { state: "done", step: `已导出 信息 · 压缩包（3 份谱面${out.audio.length ? " + 伴奏 MP3" : "，无伴奏"}）${out.png ? " · 封面" : "（无封面）"}`, bpm: out.bpm });
       } catch (e) {
         update(i, { state: "fail", step: (e as Error).message });
       }
     }
     setRunning(false);
-    setExportedTo(output);
+    setExportedTo(resultDir);
     setFinished(true);
   }
 

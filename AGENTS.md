@@ -22,3 +22,5 @@
 - The song picker remembers its playlist in session memory; leaving a song returns there, while reload starts home.
 - Calibration moves song playback only; notes and judgement share the unshifted chart clock so they cannot drift apart.
 - Local chart tool (tools/chart-tool + electron/chart-tool) imports src/taiko algorithms directly; never fork them.
+- Local chart tool ships as native/chart-tool (JUCE + CMake, standalone app only); its UI is tools/chart-tool built with CHART_TOOL_UI_OUT, and `bun run tool:package <zip>` assembles the offline package. Native side only does disk I/O — chart, mixdown and zip logic stay in the web UI so Windows/macOS behave the same.
+- tools/chart-tool must not use secure-context-only or Chrome-only APIs (e.g. crypto.subtle): on macOS it runs in WKWebView under a custom scheme.

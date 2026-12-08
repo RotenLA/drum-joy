@@ -11,6 +11,17 @@ aLIEz.png                封面（原曲没有封面时不导出）
 aLIEz_Single.mp3         伴奏：Bass + Other + Vocals 合成一条，128kbps（仅本地工具导出）
 ```
 
+本地工具把每首歌写到导出文件夹下的 `Result/歌名/`，其中信息和封面是单独文件，三份谱面和伴奏打成一个压缩包：
+
+```text
+Result/aLIEz/
+  aLIEz.info.json        单独文件
+  aLIEz.png              单独文件
+  aLIEz.zip              aLIEz - A/B/C - game.json + aLIEz_Single.mp3
+```
+
+`info.json` 里记录的谱面、伴奏文件名就是压缩包内的文件名。
+
 文件名只用歌名本身，不带歌手、专辑等信息（优先取原曲内嵌的歌名，否则去掉文件名里的「歌手 - 」前缀）。
 
 不包含鼓分轨（鼓声由玩家击打产生）、存储地址或后台凭据。

@@ -15,6 +15,7 @@ import {
   type ChartExportSourceSong,
 } from "@/shared/chartExport";
 import { mixToMp3 } from "./mixdown";
+import { sha1Hex } from "./sha1";
 
 export interface SongOutput {
   title: string;
@@ -60,9 +61,8 @@ async function toPng(blob: Blob): Promise<Uint8Array> {
   }
 }
 
-async function stableId(title: string): Promise<string> {
-  const hash = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(title));
-  const hex = Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, "0")).join("");
+function stableId(title: string): string {
+  const hex = sha1Hex(title);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
@@ -155,7 +155,7 @@ export async function processSong(
 
   const bpm = Math.round(displayBpm * 10) / 10;
   const source: ChartExportSourceSong = {
-    id: await stableId(title),
+    id: stableId(title),
     title,
     artist,
     durationMs: Math.round(durationMs),
